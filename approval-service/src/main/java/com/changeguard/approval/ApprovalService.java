@@ -40,6 +40,14 @@ public class ApprovalService {
         return new ApprovalResult(ApprovalDecision.APPROVED, "Approuve");
     }
 
+    // appelee quand la contrainte d'unicite a refuse une approbation simultanee
+    @Transactional
+    public ApprovalResult recordDuplicate(String changeId, String targetService, String requestedBy) {
+        save(changeId, targetService, requestedBy, ApprovalDecision.REJECTED,
+                "Changement deja approuve", clock.instant());
+        return new ApprovalResult(ApprovalDecision.REJECTED, "Changement deja approuve");
+    }
+
     // APPROVED l'emporte : un refus "deja approuve" ne doit pas masquer l'approbation d'origine
     @Transactional(readOnly = true)
     public ApprovalStatus getChangeStatus(String changeId) {
