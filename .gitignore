@@ -1,5 +1,5 @@
-.env
-target/
+﻿.env
+/*/target/
 *.log
 .idea/
 .vscode/

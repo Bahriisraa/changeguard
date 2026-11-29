@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package changeguard.health.v1;
+
+option java_multiple_files = true;
+option java_package = "com.changeguard.health.v1";
+
+// Contrat gRPC v1 (proprietaire : P2). Regle : on ajoute des champs avec de
+// NOUVEAUX numeros, on ne reutilise jamais un numero (reserved si retire).
+service HealthService {
+  rpc GetServiceHealth(HealthRequest) returns (HealthResponse);              // unaire
+  rpc StreamMetrics(MetricsRequest) returns (stream MetricsUpdate);          // streaming serveur
+  rpc ReportMetrics(ReportMetricsRequest) returns (ReportMetricsResponse);   // unaire
+}
+
+enum HealthStatus {
+  STATUS_UNSPECIFIED = 0; // jamais renvoyee
+  SAIN = 1;
+  DEGRADE = 2;
+  EN_PANNE = 3;
+}
+
+message HealthRequest {
+  string service_name = 1;
+}
+
+message HealthResponse {
+  HealthStatus status = 1;
+  double error_rate = 2; // en %, sur les 10 dernieres secondes
+  int64 latency_ms = 3;  // latence moyenne ponderee
+}
+
+message MetricsRequest {
+  string service_name = 1;
+  int32 interval_ms = 2; // 0 ou absent : 1000
+}
+
+message MetricsUpdate {
+  string service_name = 1;
+  HealthStatus status = 2;
+  double error_rate = 3;
+  int64 latency_ms = 4;
+  int64 requests = 5;  // total de la fenetre
+  int64 errors = 6;    // total de la fenetre
+  int64 timestamp_ms = 7;
+}
+
+message ReportMetricsRequest {
+  string service_name = 1;
+  int64 requests = 2;   // requetes de la derniere seconde
+  int64 errors = 3;
+  int64 latency_ms = 4; // latence moyenne de la seconde
+}
+
+message ReportMetricsResponse {
+  bool accepted = 1;
+}
