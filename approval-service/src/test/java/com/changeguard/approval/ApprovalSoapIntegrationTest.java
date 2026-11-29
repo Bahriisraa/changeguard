@@ -78,6 +78,8 @@ class ApprovalSoapIntegrationTest {
         RequestApprovalRequest bad = request("it-2");
         bad.setRequestedBy(""); // viole minLength = 1
 
-        assertThrows(SoapFaultClientException.class, () -> template.marshalSendAndReceive(bad));
+        SoapFaultClientException fault = assertThrows(SoapFaultClientException.class,
+                () -> template.marshalSendAndReceive(bad));
+        assertEquals("Client", fault.getFaultCode().getLocalPart());
     }
 }
