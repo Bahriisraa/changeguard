@@ -1,0 +1,13 @@
+server:
+  port: 8084
+
+changeguard:
+  target:
+    service-name: ${SERVICE_NAME:target-app}
+    bad-change: ${BAD_CHANGE:false}
+    bad-change-error-percent: ${BAD_CHANGE_ERROR_PERCENT:50}
+    requests-per-second: 20
+  health:
+    host: ${HEALTH_GRPC_HOST:localhost}
+    port: ${HEALTH_GRPC_PORT:9090}
+    report-deadline-ms: ${REPORT_DEADLINE_MS:500}

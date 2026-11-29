@@ -1,0 +1,28 @@
+server:
+  port: 8082   # Actuator ; le serveur gRPC ecoute sur 9090
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${HEALTH_DB_HOST:localhost}:${HEALTH_DB_PORT:5432}/${HEALTH_DB_NAME:health_db}
+    username: ${HEALTH_DB_USER}
+    password: ${HEALTH_DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: update   # suffisant ici ; a citer dans les limites du rapport
+    open-in-view: false
+
+changeguard:
+  grpc:
+    port: ${HEALTH_GRPC_PORT:9090}
+  health:
+    window-seconds: 10
+    error-threshold: ${ERROR_THRESHOLD:10}
+    latency-threshold-ms: ${LATENCY_THRESHOLD_MS:500}
+    down-error-threshold: ${DOWN_ERROR_THRESHOLD:30}
+    retention-minutes: 10
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

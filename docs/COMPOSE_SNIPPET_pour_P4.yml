@@ -1,0 +1,45 @@
+# Extrait de docker-compose.yml (racine) a donner a P4 (contexte de build = racine du depot)
+  health-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${HEALTH_DB_NAME:-health_db}
+      POSTGRES_USER: ${HEALTH_DB_USER:?HEALTH_DB_USER manquant}
+      POSTGRES_PASSWORD: ${HEALTH_DB_PASSWORD:?HEALTH_DB_PASSWORD manquant}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${HEALTH_DB_USER} -d ${HEALTH_DB_NAME:-health_db}"]
+      interval: 5s
+      retries: 10
+    networks: [changeguard-net]
+
+  health-service:
+    build: { context: ., dockerfile: health-service/Dockerfile }
+    environment:
+      HEALTH_DB_HOST: health-db
+      HEALTH_DB_USER: ${HEALTH_DB_USER}
+      HEALTH_DB_PASSWORD: ${HEALTH_DB_PASSWORD}
+      ERROR_THRESHOLD: ${ERROR_THRESHOLD:-10}
+      LATENCY_THRESHOLD_MS: ${LATENCY_THRESHOLD_MS:-500}
+      DOWN_ERROR_THRESHOLD: ${DOWN_ERROR_THRESHOLD:-30}
+    ports: ["9090:9090"]
+    depends_on:
+      health-db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8082/actuator/health"]
+      interval: 10s
+      retries: 10
+    networks: [changeguard-net]
+
+  target-app:
+    build: { context: ., dockerfile: target-app/Dockerfile }
+    environment:
+      HEALTH_GRPC_HOST: health-service
+      HEALTH_GRPC_PORT: 9090
+      BAD_CHANGE: ${BAD_CHANGE:-false}
+      SERVICE_NAME: target-app
+    depends_on:
+      health-service: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8084/ping"]
+      interval: 10s
+      retries: 10
+    networks: [changeguard-net]
