@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 @Component
-@Profile("mock")
+@Profile({"mock", "mock-health"})
 public class MockHealthClient implements HealthClient {
 
     private final String mode;
