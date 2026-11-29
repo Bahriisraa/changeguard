@@ -95,6 +95,26 @@ services:
     restart: unless-stopped
     networks: [changeguard-net]
 
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    ports: ["8080:8080"]
+    environment:
+      CHANGE_SERVICE_URL: http://change-service:8081
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70
+    depends_on:
+      change-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/actuator/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+    networks: [changeguard-net]
+
 networks:
   changeguard-net:
     name: changeguard-net
