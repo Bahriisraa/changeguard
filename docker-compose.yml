@@ -1,0 +1,81 @@
+name: changeguard
+
+services:
+  change-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${CHANGE_DB_NAME:?copiez .env.example en .env}
+      POSTGRES_USER: ${CHANGE_DB_USER:?copiez .env.example en .env}
+      POSTGRES_PASSWORD: ${CHANGE_DB_PASSWORD:?copiez .env.example en .env}
+    volumes:
+      - change-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${CHANGE_DB_USER} -d ${CHANGE_DB_NAME}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [changeguard-net]
+
+  health-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${HEALTH_DB_NAME:?copiez .env.example en .env}
+      POSTGRES_USER: ${HEALTH_DB_USER:?copiez .env.example en .env}
+      POSTGRES_PASSWORD: ${HEALTH_DB_PASSWORD:?copiez .env.example en .env}
+    volumes:
+      - health-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${HEALTH_DB_USER} -d ${HEALTH_DB_NAME}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [changeguard-net]
+
+  approval-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${APPROVAL_DB_NAME:?copiez .env.example en .env}
+      POSTGRES_USER: ${APPROVAL_DB_USER:?copiez .env.example en .env}
+      POSTGRES_PASSWORD: ${APPROVAL_DB_PASSWORD:?copiez .env.example en .env}
+    volumes:
+      - approval-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${APPROVAL_DB_USER} -d ${APPROVAL_DB_NAME}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [changeguard-net]
+
+  approval-service:
+    build:
+      context: .
+      dockerfile: approval-service/Dockerfile
+    ports: ["8083:8083"]
+    environment:
+      APPROVAL_DB_HOST: approval-db
+      APPROVAL_DB_NAME: ${APPROVAL_DB_NAME}
+      APPROVAL_DB_USER: ${APPROVAL_DB_USER}
+      APPROVAL_DB_PASSWORD: ${APPROVAL_DB_PASSWORD}
+      FREEZE_START: ${FREEZE_START:-}
+      FREEZE_END: ${FREEZE_END:-}
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70
+    depends_on:
+      approval-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8083/actuator/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+    networks: [changeguard-net]
+
+networks:
+  changeguard-net:
+    name: changeguard-net
+
+volumes:
+  change-db-data:
+  health-db-data:
+  approval-db-data:
