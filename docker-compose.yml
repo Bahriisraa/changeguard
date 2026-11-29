@@ -71,6 +71,30 @@ services:
     restart: unless-stopped
     networks: [changeguard-net]
 
+  change-service:
+    build:
+      context: .
+      dockerfile: change-service/Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: mock
+      CHANGE_DB_HOST: change-db
+      CHANGE_DB_NAME: ${CHANGE_DB_NAME}
+      CHANGE_DB_USER: ${CHANGE_DB_USER}
+      CHANGE_DB_PASSWORD: ${CHANGE_DB_PASSWORD}
+      WAVE_OBSERVATION_SECONDS: ${WAVE_OBSERVATION_SECONDS:-5}
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70
+    depends_on:
+      change-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/actuator/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+    networks: [changeguard-net]
+
 networks:
   changeguard-net:
     name: changeguard-net
