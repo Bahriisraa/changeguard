@@ -1,0 +1,9 @@
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
+                  xmlns:ap="http://changeguard.example.com/approval/v1">
+  <soapenv:Body>
+    <soapenv:Fault>
+      <faultcode>ap:ChangeFreezeFault</faultcode>
+      <faultstring>Periode de gel</faultstring>
+    </soapenv:Fault>
+  </soapenv:Body>
+</soapenv:Envelope>
