@@ -1,6 +1,6 @@
-.git
+﻿.git
 .env
-**/target/
+*/target/
 .idea/
 .vscode/
 docs/
