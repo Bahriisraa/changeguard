@@ -115,6 +115,58 @@ services:
     restart: unless-stopped
     networks: [changeguard-net]
 
+  health-service:
+    build:
+      context: .
+      dockerfile: health-service/Dockerfile
+    ports: ["9090:9090"]
+    environment:
+      HEALTH_DB_HOST: health-db
+      HEALTH_DB_PORT: 5432
+      HEALTH_DB_NAME: ${HEALTH_DB_NAME}
+      HEALTH_DB_USER: ${HEALTH_DB_USER}
+      HEALTH_DB_PASSWORD: ${HEALTH_DB_PASSWORD}
+      HEALTH_GRPC_PORT: 9090
+      ERROR_THRESHOLD: ${ERROR_THRESHOLD:-10}
+      LATENCY_THRESHOLD_MS: ${LATENCY_THRESHOLD_MS:-500}
+      DOWN_ERROR_THRESHOLD: ${DOWN_ERROR_THRESHOLD:-30}
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70
+    depends_on:
+      health-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8082/actuator/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+    networks: [changeguard-net]
+
+  target-app:
+    build:
+      context: .
+      dockerfile: target-app/Dockerfile
+    environment:
+      SERVICE_NAME: ${SERVICE_NAME:-target-app}
+      BAD_CHANGE: ${BAD_CHANGE:-false}
+      BAD_CHANGE_ERROR_PERCENT: ${BAD_CHANGE_ERROR_PERCENT:-50}
+      REPORT_DEADLINE_MS: ${REPORT_DEADLINE_MS:-500}
+      HEALTH_GRPC_HOST: health-service
+      HEALTH_GRPC_PORT: 9090
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70
+    depends_on:
+      health-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8084/ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+    networks: [changeguard-net]
+
 networks:
   changeguard-net:
     name: changeguard-net
