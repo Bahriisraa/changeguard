@@ -4,6 +4,7 @@ import com.changeguard.approval.ws.GetChangeStatusRequest;
 import com.changeguard.approval.ws.GetChangeStatusResponse;
 import com.changeguard.approval.ws.RequestApprovalRequest;
 import com.changeguard.approval.ws.RequestApprovalResponse;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.ws.server.endpoint.annotation.Endpoint;
 import org.springframework.ws.server.endpoint.annotation.PayloadRoot;
 import org.springframework.ws.server.endpoint.annotation.RequestPayload;
@@ -21,8 +22,15 @@ public class ApprovalEndpoint {
     @PayloadRoot(namespace = WebServiceConfig.NAMESPACE, localPart = "RequestApprovalRequest")
     @ResponsePayload
     public RequestApprovalResponse requestApproval(@RequestPayload RequestApprovalRequest request) {
-        ApprovalResult result = service.requestApproval(
-                request.getChangeId(), request.getTargetService(), request.getRequestedBy());
+        ApprovalResult result;
+        try {
+            result = service.requestApproval(
+                    request.getChangeId(), request.getTargetService(), request.getRequestedBy());
+        } catch (DataIntegrityViolationException e) {
+            // deux demandes simultanees : la contrainte unique a refuse la seconde
+            result = service.recordDuplicate(
+                    request.getChangeId(), request.getTargetService(), request.getRequestedBy());
+        }
         RequestApprovalResponse response = new RequestApprovalResponse();
         response.setDecision(result.decision());
         response.setReason(result.reason());
