@@ -1,0 +1,59 @@
+# Configuration Resilience4j (P4). Activée par le profil "resilience".
+# Instances nommées dans les annotations de ResilientApprovalClient et ResilientHealthClient.
+resilience4j:
+  circuitbreaker:
+    instances:
+      approval:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 2
+        automatic-transition-from-open-to-half-open-enabled: true
+        register-health-indicator: false
+        ignore-exceptions:
+          - com.changeguard.change.error.ChangeFreezeException
+          - com.changeguard.change.error.ChangeRejectedException
+          - com.changeguard.change.error.InvalidStateException
+      health:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 2
+        automatic-transition-from-open-to-half-open-enabled: true
+        register-health-indicator: false
+        ignore-exceptions:
+          - com.changeguard.change.error.ChangeFreezeException
+          - com.changeguard.change.error.ChangeRejectedException
+          - com.changeguard.change.error.InvalidStateException
+  retry:
+    instances:
+      approval:
+        max-attempts: 3
+        wait-duration: 300ms
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+        ignore-exceptions:
+          - com.changeguard.change.error.ChangeFreezeException
+          - com.changeguard.change.error.ChangeRejectedException
+          - com.changeguard.change.error.InvalidStateException
+          - io.github.resilience4j.circuitbreaker.CallNotPermittedException
+      health:
+        max-attempts: 3
+        wait-duration: 300ms
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+        ignore-exceptions:
+          - com.changeguard.change.error.ChangeFreezeException
+          - com.changeguard.change.error.ChangeRejectedException
+          - com.changeguard.change.error.InvalidStateException
+          - io.github.resilience4j.circuitbreaker.CallNotPermittedException
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,circuitbreakers

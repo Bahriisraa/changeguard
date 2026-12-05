@@ -76,7 +76,7 @@ services:
       context: .
       dockerfile: change-service/Dockerfile
     environment:
-      SPRING_PROFILES_ACTIVE: docker
+      SPRING_PROFILES_ACTIVE: docker,resilience
       CHANGE_DB_HOST: change-db
       CHANGE_DB_NAME: ${CHANGE_DB_NAME}
       CHANGE_DB_USER: ${CHANGE_DB_USER}
