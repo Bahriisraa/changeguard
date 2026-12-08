@@ -39,6 +39,10 @@ public class ApprovalRecord {
     @Column(nullable = false)
     private Instant decidedAt;
 
+    // rempli seulement pour APPROVED : la contrainte unique interdit deux approbations du meme changement
+    @Column(unique = true)
+    private String approvedChangeId;
+
     protected ApprovalRecord() {
         // exigé par JPA
     }
@@ -51,6 +55,7 @@ public class ApprovalRecord {
         this.decision = decision;
         this.reason = reason;
         this.decidedAt = decidedAt;
+        this.approvedChangeId = decision == ApprovalDecision.APPROVED ? changeId : null;
     }
 
     public Long getId() { return id; }

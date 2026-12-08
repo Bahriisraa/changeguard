@@ -1,0 +1,159 @@
+﻿openapi: 3.0.3
+info:
+  title: ChangeGuard - change-service
+  version: 1.0.0
+servers:
+  - url: http://localhost:8081
+  - url: http://localhost:8080
+paths:
+  /api/v1/changes:
+    post:
+      summary: Creer un changement
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateChangeRequest' }
+      responses:
+        '201':
+          description: Cree
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Change' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    get:
+      summary: Lister les changements
+      responses:
+        '200':
+          description: Liste
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Change' } }
+  /api/v1/changes/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      summary: Consulter un changement
+      responses:
+        '200':
+          description: Changement
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Change' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/changes/{id}/waves:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      summary: Lister les vagues
+      responses:
+        '200':
+          description: Vagues
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Wave' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/changes/{id}/deployments:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    post:
+      summary: Deployer ou reprendre (synchrone, environ 15 s)
+      responses:
+        '200':
+          description: Etat final et vagues
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Deployment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /api/v1/changes/{id}/rollbacks:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    post:
+      summary: Annuler un changement
+      responses:
+        '200':
+          description: Changement annule
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Change' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, format: int64 }
+  responses:
+    BadRequest:
+      description: Requete invalide
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    NotFound:
+      description: Changement inconnu
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    Conflict:
+      description: Etat invalide, refus ou periode de gel
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    Unavailable:
+      description: Service dependant indisponible
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+  schemas:
+    CreateChangeRequest:
+      type: object
+      required: [title, targetService, requestedBy]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 120 }
+        targetService: { type: string, minLength: 1, maxLength: 255 }
+        requestedBy: { type: string, minLength: 1, maxLength: 255 }
+    ChangeStatus:
+      type: string
+      enum: [PENDING_APPROVAL, APPROVED, REJECTED, DEPLOYING, PAUSED, COMPLETED, ROLLED_BACK]
+    Change:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        targetService: { type: string }
+        requestedBy: { type: string }
+        status: { $ref: '#/components/schemas/ChangeStatus' }
+        createdAt: { type: string, format: date-time }
+    Wave:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        changeId: { type: integer, format: int64 }
+        percentage: { type: integer, enum: [1, 10, 100] }
+        status: { type: string, enum: [PENDING, RUNNING, SUCCEEDED, FAILED] }
+        startedAt: { type: string, format: date-time, nullable: true }
+        endedAt: { type: string, format: date-time, nullable: true }
+        observedErrorRate: { type: number, format: double, nullable: true }
+    Deployment:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        status: { $ref: '#/components/schemas/ChangeStatus' }
+        waves: { type: array, items: { $ref: '#/components/schemas/Wave' } }
+    ApiError:
+      type: object
+      properties:
+        status: { type: integer }
+        error: { type: string }
+        message: { type: string }
+        timestamp: { type: string, format: date-time }
