@@ -18,7 +18,9 @@ import com.changeguard.approval.ws.GetChangeStatusResponse;
 import com.changeguard.approval.ws.RequestApprovalRequest;
 import com.changeguard.approval.ws.RequestApprovalResponse;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = {"freeze.start=", "freeze.end="})
 @ActiveProfiles("test")
 class ApprovalSoapIntegrationTest {
 
